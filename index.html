@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="Cerca una rivista scientifica e vedi posizione e quartile nelle classifiche SCImago Journal Rank (SJR).">
+<title>SJR Rank Explorer</title>
+<style>
+:root{
+  --bg:#FAFAF8; --card:#FFFFFF; --line:#E2E2DD;
+  --ink:#1C1C1A; --muted:#6B6B66; --faint:#9A9A93;
+  --accent:#1A5FB4; --accent-soft:#EAF1FA;
+  --q1:#2E9E5B; --q2:#C9A227; --q3:#D97B2F; --q4:#C94444;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+  background:var(--bg); color:var(--ink);
+  font:15px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif;
+}
+a{color:var(--accent)}
+.wrap{max-width:880px;margin:0 auto;padding:0 20px 60px}
+
+/* ---------- header ---------- */
+header{
+  display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;
+  padding:16px 0;border-bottom:1px solid var(--line);margin-bottom:36px;
+}
+header h1{font-size:17px;font-weight:600;margin:0}
+.stamp{font-size:12px;color:var(--faint)}
+
+button{
+  font:inherit;font-size:14px;cursor:pointer;border-radius:8px;
+  border:1px solid var(--line);background:var(--card);color:var(--ink);
+  padding:8px 14px;
+}
+button:hover{border-color:var(--accent);color:var(--accent)}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+/* ---------- ricerca centrale ---------- */
+.search-box{text-align:center;margin-bottom:8px}
+.search-box .lead{font-size:14px;color:var(--muted);margin:0 0 14px}
+#q{
+  width:100%;max-width:640px;padding:14px 18px;font-size:17px;
+  border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);
+  box-shadow:0 1px 4px rgba(0,0,0,.05);
+}
+#q::placeholder{color:var(--faint)}
+#q:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft);outline:none}
+.status{font-size:13px;color:var(--muted);min-height:20px;margin-top:10px}
+
+/* ---------- sfoglia per area (secondario) ---------- */
+details.browse{margin:8px auto 28px;max-width:640px}
+details.browse summary{
+  cursor:pointer;font-size:13px;color:var(--muted);text-align:center;list-style:none;
+}
+details.browse summary::-webkit-details-marker{display:none}
+details.browse summary:hover{color:var(--accent)}
+.browse-panel{
+  margin-top:14px;padding:16px;background:var(--card);
+  border:1px solid var(--line);border-radius:10px;
+  display:grid;grid-template-columns:1fr 1fr;gap:12px;text-align:left;
+}
+.browse-panel .full{grid-column:1 / -1}
+.browse-panel label{display:block;font-size:12px;color:var(--muted);margin-bottom:4px}
+select{
+  width:100%;padding:9px 10px;border:1px solid var(--line);border-radius:8px;
+  font:inherit;font-size:14px;background:var(--card);color:var(--ink);
+}
+@media(max-width:560px){.browse-panel{grid-template-columns:1fr}}
+
+/* ---------- risultati ricerca ---------- */
+#results{display:flex;flex-direction:column;gap:10px;margin-bottom:36px}
+.res{
+  border:1px solid var(--line);border-radius:10px;padding:13px 16px;
+  background:var(--card);text-align:left;
+}
+.res .t{font-size:15px;font-weight:600;margin-bottom:2px}
+.res .m{font-size:12.5px;color:var(--muted)}
+.res .cats{display:flex;flex-wrap:wrap;gap:6px;margin-top:9px}
+.catchip{
+  font-size:12.5px;border:1px solid var(--line);border-radius:999px;
+  padding:4px 12px;background:var(--bg);cursor:pointer;color:var(--ink);
+}
+.catchip:hover{border-color:var(--accent);background:var(--accent-soft);color:inherit}
+.catchip b{color:var(--accent);font-weight:600}
+.qtag{font-size:11px;font-weight:600;border-radius:4px;padding:1px 6px;color:#fff;margin-left:6px;vertical-align:1px}
+.q1{background:var(--q1)}.q2{background:var(--q2)}.q3{background:var(--q3)}.q4{background:var(--q4)}
+.qna{background:#B4B4AE}
+
+/* ---------- banner posizione ---------- */
+#ranking{display:none}
+#ranking.on{display:block}
+.banner{
+  background:var(--card);border:1px solid var(--line);border-radius:12px;
+  padding:22px 24px;margin-bottom:20px;
+}
+.banner .jt{font-size:18px;font-weight:600;margin:0 0 14px}
+.banner-row{display:flex;gap:36px;flex-wrap:wrap;align-items:baseline}
+.bignum{font-size:40px;font-weight:700;letter-spacing:-.02em}
+.bignum small{font-size:15px;font-weight:400;color:var(--faint)}
+.bstat .v{font-size:20px;font-weight:600}
+.bstat .l{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--faint);margin-top:3px}
+.strip{position:relative;height:8px;border-radius:4px;margin-top:22px;display:flex}
+.strip span{height:100%}
+.strip .s1{background:var(--q1);width:25%;border-radius:4px 0 0 4px}
+.strip .s2{background:var(--q2);width:25%}
+.strip .s3{background:var(--q3);width:25%}
+.strip .s4{background:var(--q4);width:25%;border-radius:0 4px 4px 0}
+.marker{
+  position:absolute;top:-8px;left:0;transform:translateX(-50%);
+  width:0;height:0;border-left:6px solid transparent;border-right:6px solid transparent;
+  border-top:8px solid var(--ink);transition:left .5s ease;
+}
+.strip-labels{display:flex;justify-content:space-between;font-size:11px;color:var(--faint);margin-top:6px}
+
+/* ---------- tabella ---------- */
+.tbl-card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px}
+.tbl-card h2{font-size:15px;font-weight:600;margin:0 0 12px}
+.table-tools{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
+.table-tools input{
+  flex:1;min-width:180px;padding:8px 12px;border:1px solid var(--line);border-radius:8px;
+  font:inherit;font-size:14px;background:var(--bg);color:var(--ink);
+}
+.count{font-size:12px;color:var(--faint);white-space:nowrap}
+.tbl-wrap{overflow:auto;max-height:65vh;border:1px solid var(--line);border-radius:8px}
+table{border-collapse:collapse;width:100%;font-size:13.5px}
+thead th{
+  position:sticky;top:0;background:#F2F2EE;color:var(--muted);text-align:left;
+  font-size:11.5px;font-weight:600;text-transform:uppercase;letter-spacing:.04em;
+  padding:9px 10px;cursor:pointer;user-select:none;white-space:nowrap;z-index:1;
+  border-bottom:1px solid var(--line);
+}
+thead th:hover{color:var(--ink)}
+thead th .arr{color:var(--accent);margin-left:4px}
+tbody td{padding:7px 10px;border-top:1px solid #EFEFEA;vertical-align:top}
+tbody tr:hover{background:#F6F6F2}
+td.num{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+tr.hl{background:var(--accent-soft) !important;box-shadow:inset 3px 0 0 var(--accent)}
+tr.hl td{font-weight:600}
+.empty{padding:36px;text-align:center;color:var(--faint)}
+
+footer{margin-top:26px;font-size:12px;line-height:1.7;color:var(--faint);text-align:center}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <h1>SJR Rank Explorer</h1>
+  <span class="stamp" id="stamp">carico i dati&hellip;</span>
+</header>
+
+<!-- ------------ ricerca centrale ------------ -->
+<div class="search-box">
+  <p class="lead">Cerca una rivista per titolo o ISSN, poi clicca una sua <em>category</em> per vederne la posizione in classifica.</p>
+  <input type="text" id="q" placeholder="Titolo della rivista o ISSN&hellip;" autocomplete="off" autofocus disabled>
+  <div class="status" id="searchStatus">Caricamento dei dati SCImago (un paio di MB, solo la prima volta)&hellip;</div>
+</div>
+
+<details class="browse">
+  <summary>oppure sfoglia per area e category &#9662;</summary>
+  <div class="browse-panel">
+    <div>
+      <label for="area">Subject area</label>
+      <select id="area"><option value="">— caricamento… —</option></select>
+    </div>
+    <div>
+      <label for="category">Subject category</label>
+      <select id="category"><option value="">— intera area —</option></select>
+    </div>
+    <div class="full">
+      <button id="btnLoad">Mostra classifica</button>
+      <span class="status" id="loadStatus" style="display:inline-block;margin-left:10px"></span>
+    </div>
+  </div>
+</details>
+
+<!-- ------------ risultati suggeriti ------------ -->
+<div id="results"></div>
+
+<!-- ------------ posizione + classifica ------------ -->
+<div id="ranking">
+  <div class="banner" id="banner" style="display:none">
+    <p class="jt" id="bTitle"></p>
+    <div class="banner-row">
+      <div class="bignum" id="bRank"></div>
+      <div class="bstat"><div class="v" id="bQ"></div><div class="l" id="bQlabel">quartile</div></div>
+      <div class="bstat"><div class="v" id="bSJR"></div><div class="l">SJR</div></div>
+      <div class="bstat"><div class="v" id="bH"></div><div class="l">H index</div></div>
+    </div>
+    <div class="strip">
+      <span class="s1"></span><span class="s2"></span><span class="s3"></span><span class="s4"></span>
+      <div class="marker" id="bMarker"></div>
+    </div>
+    <div class="strip-labels"><span>Q1</span><span>Q2</span><span>Q3</span><span>Q4</span></div>
+  </div>
+
+  <div class="tbl-card">
+    <h2 id="tblTitle">Classifica</h2>
+    <div class="table-tools">
+      <input type="text" id="tblFilter" placeholder="Filtra la tabella&hellip;" autocomplete="off">
+      <span class="count" id="tblCount"></span>
+    </div>
+    <div class="tbl-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th data-col="rank">#</th>
+            <th data-col="title">Rivista</th>
+            <th data-col="sjr">SJR</th>
+            <th data-col="q">Q</th>
+            <th data-col="best_q">Best&nbsp;Q</th>
+            <th data-col="h">H</th>
+            <th data-col="country">Paese</th>
+            <th data-col="publisher">Editore</th>
+          </tr>
+        </thead>
+        <tbody id="tbody"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<footer id="foot">
+  Fonte dati: <a href="https://www.scimagojr.com" target="_blank" rel="noopener">SCImago Journal &amp; Country Rank</a> (CSV ufficiali).
+  La posizione (#) è l'ordine per SJR decrescente nella selezione; i quartili per category sono quelli ufficiali SCImago.
+</footer>
+
+</div>
+
+<!--DATA-->
+<script>
+const $ = id => document.getElementById(id);
+
+// dati: incorporati (offline.html) oppure scaricati da data.json
+let DB = null;          // {updated, year, areas, cats, journals}
+let J = [];             // journals: [title, issn, sjr, bestQ, h, country, publisher, cats]
+const T=0, ISSN=1, SJR=2, BQ=3, H=4, CO=5, PU=6, CATS=7;
+let SEARCH_IDX = [];    // [titolo minuscolo, issn normalizzato] per riga
+let ROWS = [];          // selezione corrente per la tabella
+let SELECTED = null;    // titolo della rivista evidenziata
+let SORT = {col:'rank', dir:1};
+
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function fmtSJR(v){return v==null?'—':v.toLocaleString('it-IT',{minimumFractionDigits:3,maximumFractionDigits:3});}
+function qChip(q){
+  // il quartile arriva dai dati SCImago (fonte esterna): in classe CSS solo se Q1–Q4
+  const cls = /^Q[1-4]$/.test(q||'') ? q.toLowerCase() : 'qna';
+  const txt = cls==='qna' ? 'n/d' : esc(q);
+  return `<span class="qtag ${cls}">${txt}</span>`;
+}
+const catName = id => (DB.cats[id] || id);
+
+/* ---------------- caricamento dati ---------------- */
+async function loadData(){
+  const inline = $('DATA');
+  if(inline){
+    DB = JSON.parse(inline.textContent);
+  }else{
+    const r = await fetch('data.json');
+    if(!r.ok) throw new Error('Impossibile caricare data.json (HTTP '+r.status+')');
+    DB = await r.json();
+  }
+  J = DB.journals;
+  SEARCH_IDX = J.map(j=>[j[T].toLowerCase(), j[ISSN].toLowerCase().replace(/[-\s]/g,'')]);
+  fillAreas();
+  $('stamp').textContent = 'SJR '+(DB.year||'')+' · dati SCImago al '+(DB.updated||'—');
+  $('q').disabled = false;
+  $('q').focus();
+  $('searchStatus').textContent = '';
+}
+
+/* ---------------- aree e categorie ---------------- */
+function fillAreas(){
+  const sel = $('area');
+  sel.innerHTML = '<option value="">— tutte le aree —</option>';
+  const entries = Object.entries(DB.areas).sort((a,b)=>a[1].localeCompare(b[1]));
+  for(const [code,name] of entries) sel.add(new Option(name, code));
+  fillCats();
+}
+function fillCats(){
+  const area = $('area').value, sel = $('category');
+  sel.innerHTML = '<option value="">— intera area (nessuna category) —</option>';
+  const byArea = {};
+  for(const code of Object.keys(DB.cats)){
+    const a = code.slice(0,2)+'00';
+    (byArea[a] = byArea[a] || []).push(code);
+  }
+  const areaCodes = area ? [area]
+    : Object.keys(byArea).sort((a,b)=>(DB.areas[a]||a).localeCompare(DB.areas[b]||b));
+  for(const a of areaCodes){
+    const list = (byArea[a]||[]).sort((x,y)=>catName(x).localeCompare(catName(y)));
+    if(!list.length) continue;
+    const og = document.createElement('optgroup');
+    og.label = DB.areas[a] || a;
+    for(const c of list) og.appendChild(new Option(catName(c), c));
+    sel.appendChild(og);
+  }
+}
+
+/* ---------------- ricerca rivista ---------------- */
+let searchTimer = null;
+$('q').addEventListener('input', e=>{
+  clearTimeout(searchTimer);
+  const v = e.target.value.trim();
+  if(v.length<3){ $('results').innerHTML=''; $('searchStatus').textContent=''; return; }
+  searchTimer = setTimeout(()=>doSearch(v), 250);
+});
+function doSearch(v){
+  const q = v.toLowerCase(), qIssn = q.replace(/[-\s]/g,'');
+  const hits = [];
+  for(let i=0;i<J.length;i++){
+    if(SEARCH_IDX[i][0].includes(q) || (qIssn && SEARCH_IDX[i][1].includes(qIssn))){
+      hits.push(J[i]);
+      if(hits.length>=30) break;
+    }
+  }
+  $('searchStatus').textContent = hits.length ? '' : 'Nessuna rivista trovata.';
+  $('results').innerHTML = hits.map(j=>`
+    <div class="res">
+      <div class="t">${esc(j[T])} ${qChip(j[BQ])}</div>
+      <div class="m">ISSN ${esc(j[ISSN]||'—')} · SJR ${fmtSJR(j[SJR])} · H ${j[H]}</div>
+      <div class="cats">${j[CATS].map(c=>
+        `<button class="catchip" data-cat="${esc(c[0])}" data-title="${esc(j[T])}">${esc(catName(c[0]))}${c[1]?` <b>${esc(c[1])}</b>`:''}</button>`
+      ).join('')}</div>
+    </div>`).join('');
+}
+$('results').addEventListener('click', e=>{
+  const chip = e.target.closest('.catchip');
+  if(!chip) return;
+  SELECTED = chip.dataset.title;
+  showRanking({type:'cat', id: chip.dataset.cat});
+});
+
+/* ---------------- classifica (tutta in locale) ---------------- */
+function bySJRdesc(a,b){
+  // come SCImago: SJR decrescente, a parità di SJR ordine alfabetico del titolo
+  const x = a[SJR]??-1, y = b[SJR]??-1;
+  if(y!==x) return y-x;
+  const tx = a[T].toLowerCase(), ty = b[T].toLowerCase();
+  return tx<ty ? -1 : tx>ty ? 1 : 0;
+}
+function showRanking(sel){
+  let subset, label;
+  if(sel.type==='cat'){
+    subset = J.filter(j=>j[CATS].some(c=>c[0]===sel.id));
+    label = catName(sel.id);
+  }else{
+    const prefix = sel.id.slice(0,2);
+    subset = J.filter(j=>j[CATS].some(c=>/^\d{4}$/.test(c[0]) && c[0].slice(0,2)===prefix));
+    label = DB.areas[sel.id] || sel.id;
+  }
+  subset = subset.slice().sort(bySJRdesc);
+  const n = subset.length;
+  ROWS = subset.map((j,i)=>{
+    let q = '';
+    if(sel.type==='cat'){
+      const c = j[CATS].find(c=>c[0]===sel.id);
+      q = c ? c[1] : '';
+    }else{
+      q = n ? 'Q'+Math.min(4, Math.floor(i*4/n)+1) : '';
+    }
+    return {rank:i+1, title:j[T], issn:j[ISSN], sjr:j[SJR], q, best_q:j[BQ], h:j[H], country:j[CO], publisher:j[PU]};
+  });
+  SORT = {col:'rank', dir:1};
+  $('tblTitle').textContent = 'Classifica · '+label+(DB.year?(' · SJR '+DB.year):'');
+  $('bQlabel').textContent = sel.type==='cat' ? 'quartile in category' : 'quartile (posizione in area)';
+  $('ranking').classList.add('on');
+  renderBanner(); renderTable(true);
+  $('ranking').scrollIntoView({behavior:'smooth', block:'start'});
+}
+function renderBanner(){
+  const b = $('banner');
+  const row = SELECTED ? ROWS.find(r=>r.title.toLowerCase()===SELECTED.toLowerCase()) : null;
+  if(!row){ b.style.display='none'; return; }
+  $('bTitle').textContent = row.title;
+  $('bRank').innerHTML = '#'+row.rank+' <small>su '+ROWS.length+'</small>';
+  $('bQ').textContent = row.q || '—';
+  $('bSJR').textContent = fmtSJR(row.sjr);
+  $('bH').textContent = row.h;
+  const pct = Math.min(99.5, Math.max(0.5, (row.rank-0.5)/ROWS.length*100));
+  $('bMarker').style.left = pct+'%';
+  b.style.display='';
+}
+function renderTable(scrollToHl=false){
+  const f = $('tblFilter').value.trim().toLowerCase();
+  let rows = f ? ROWS.filter(r=>(r.title+' '+r.country+' '+r.publisher).toLowerCase().includes(f)) : ROWS.slice();
+  const {col,dir} = SORT;
+  rows.sort((a,b)=>{
+    const x=a[col], y=b[col];
+    if(typeof x==='number'||typeof y==='number') return ((x??-1e12)-(y??-1e12))*dir;
+    return String(x??'').localeCompare(String(y??''))*dir;
+  });
+  $('tblCount').textContent = rows.length+' / '+ROWS.length+' riviste';
+  if(!rows.length){
+    $('tbody').innerHTML = '<tr><td colspan="8" class="empty">Nessuna riga corrisponde al filtro.</td></tr>';
+    return;
+  }
+  const sel = (SELECTED||'').toLowerCase();
+  $('tbody').innerHTML = rows.map(r=>`
+    <tr class="${sel && r.title.toLowerCase()===sel ? 'hl':''}">
+      <td class="num">${r.rank}</td>
+      <td>${esc(r.title)}</td>
+      <td class="num">${fmtSJR(r.sjr)}</td>
+      <td>${qChip(r.q)}</td>
+      <td>${qChip(r.best_q)}</td>
+      <td class="num">${r.h}</td>
+      <td>${esc(r.country)}</td>
+      <td>${esc(r.publisher)}</td>
+    </tr>`).join('');
+  if(scrollToHl){
+    const hl = document.querySelector('tr.hl');
+    if(hl){
+      const wrap = document.querySelector('.tbl-wrap');
+      const top = hl.offsetTop - wrap.clientHeight/2 + hl.clientHeight/2;
+      wrap.scrollTo({top: Math.max(0, top), behavior:'smooth'});
+    }
+  }
+}
+document.querySelectorAll('thead th').forEach(th=>{
+  th.addEventListener('click', ()=>{
+    const col = th.dataset.col;
+    SORT = {col, dir: SORT.col===col ? -SORT.dir : 1};
+    document.querySelectorAll('thead th .arr').forEach(a=>a.remove());
+    th.insertAdjacentHTML('beforeend', `<span class="arr">${SORT.dir===1?'▲':'▼'}</span>`);
+    renderTable();
+  });
+});
+$('tblFilter').addEventListener('input', ()=>renderTable());
+$('btnLoad').addEventListener('click', ()=>{
+  const cat = $('category').value, area = $('area').value;
+  if(!cat && !area){ $('loadStatus').textContent='Seleziona almeno una subject area.'; return; }
+  $('loadStatus').textContent = '';
+  SELECTED = null;
+  showRanking(cat ? {type:'cat', id:cat} : {type:'area', id:area});
+});
+$('area').addEventListener('change', fillCats);
+
+/* ---------------- avvio ---------------- */
+loadData().catch(err=>{ $('searchStatus').textContent = 'Errore nel caricamento dei dati: '+err.message; });
+</script>
+</body>
+</html>
